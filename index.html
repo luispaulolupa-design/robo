@@ -68,7 +68,7 @@ video{display:none}
 
 <script>
 {
-const VERSAO='Sofia · versão 7';
+const VERSAO='Sofia · versão 8';
 const $=id=>document.getElementById(id);
 const eyes=[$('e1'),$('e2')], msg=$('msg'), fala=$('fala');
 const ler=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
@@ -274,18 +274,20 @@ async function enviarPendente(){
   }catch(e){ resumo='(Não consegui fazer o resumo: '+e.message+')'; }
   aviso('Mandando pro Drive…');
   const corpo=JSON.stringify({titulo,resumo,transcricao});
-  let ok=false;
+  let ok=false, problema='';
   try{
     const r=await fetch(linkDrive,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:corpo});
-    const j=await r.json().catch(()=>({}));
-    ok=r.ok && j.ok!==false;
-    if(!ok && j.erro) throw new Error(j.erro);
+    const texto=await r.text();
+    let j=null; try{ j=JSON.parse(texto); }catch(e){}
+    if(j&&j.ok===true) ok=true;
+    else if(j&&j.erro) problema='o script deu erro: '+j.erro;
+    else problema='o Google não deixou entrar no script (confira "Quem pode acessar: Qualquer pessoa").';
   }catch(e){
-    try{ await fetch(linkDrive,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:corpo}); ok=true; }catch(e2){ ok=false; }
+    problema='o pedido foi bloqueado ('+e.message+'). Confira "Quem pode acessar: Qualquer pessoa".';
   }
   document.body.classList.remove('pensando');
   if(ok){ gravar('sofia_pendente',null); aviso('Pronto! Resumo salvo na pasta Sofia do seu Drive.',6000); }
-  else aviso('Não consegui mandar pro Drive. A anotação ficou guardada e vou tentar de novo.');
+  else aviso('Não salvou no Drive: '+problema+' A anotação ficou guardada.');
 }
 // se o celular desligou no meio, manda o que ficou guardado quando ela abrir de novo
 setTimeout(()=>{ if(!anotando && ler('sofia_pendente')) { aviso('Achei uma anotação que não foi enviada.',3000); setTimeout(enviarPendente,3000); } },2500);
