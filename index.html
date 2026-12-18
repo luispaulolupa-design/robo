@@ -68,7 +68,7 @@ video{display:none}
 
 <script>
 {
-const VERSAO='Sofia · versão 8';
+const VERSAO='Sofia · versão 9';
 const $=id=>document.getElementById(id);
 const eyes=[$('e1'),$('e2')], msg=$('msg'), fala=$('fala');
 const ler=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
@@ -113,7 +113,13 @@ manterAceso();
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') manterAceso(); });
 
 // ===== configurações =====
-let chave=ler('gemini_chave')||'', linkDrive=ler('sofia_drive')||'';
+// limpa o link colado: tira espaços, barras invertidas e texto em volta
+function limparLink(t){
+  const s=(t||'').replace(/\\/g,'').replace(/\s+/g,'');
+  const m=s.match(/https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec/);
+  return m?m[0]:s;
+}
+let chave=ler('gemini_chave')||'', linkDrive=limparLink(ler('sofia_drive')||'');
 let vozNome=ler('sofia_voz')||'', tom=parseFloat(ler('sofia_tom')||'1.4');
 function vozesPt(){ return speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith('pt')); }
 function encherVozes(){
@@ -131,7 +137,8 @@ $('bConfig').onclick=abrirConfig;
 $('bFechar').onclick=()=>{ $('config').hidden=true; };
 $('bSalvar').onclick=()=>{
   chave=$('iChave').value.trim(); gravar('gemini_chave',chave||null);
-  linkDrive=$('iDrive').value.trim(); gravar('sofia_drive',linkDrive||null);
+  linkDrive=limparLink($('iDrive').value); gravar('sofia_drive',linkDrive||null);
+  if(linkDrive && !/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(linkDrive)){ $('config').hidden=true; aviso('Esse link do Drive parece incompleto. Ele precisa terminar em /exec.'); return; }
   vozNome=$('sVoz').value; gravar('sofia_voz',vozNome);
   tom=parseFloat($('rTom').value); gravar('sofia_tom',String(tom));
   $('config').hidden=true; aviso('Configurações salvas.',3000);
