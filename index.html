@@ -99,12 +99,14 @@ $('bTrocar').onclick=pedirChave;
 // ===== conversa =====
 const PERSONA='Você é um robozinho de mesa simpático, curioso e brincalhão que mora no celular do Luís. Fale sempre em português do Brasil, de forma natural, como numa conversa falada. Responda curto: no máximo duas ou três frases. Não use markdown, listas nem emojis.';
 let historico=[];
-const MODELOS=['gemini-3.5-flash-lite','gemini-3.5-flash','gemini-flash-lite-latest','gemini-flash-latest'];
+const MODELOS=['gemini-3.5-flash-lite','gemini-3.5-flash'];
+const VERSAO='versão 4';
+msg.textContent=VERSAO; setTimeout(()=>{ if(msg.textContent===VERSAO) msg.textContent=''; },4000);
 
 async function perguntar(texto){
   historico.push({role:'user',parts:[{text:texto}]});
   historico=historico.slice(-12);
-  let r,j;
+  let r,j,primeiroErro='';
   for(const modelo of MODELOS){
     r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+modelo+':generateContent?key='+encodeURIComponent(chave),{
       method:'POST',headers:{'Content-Type':'application/json'},
@@ -112,8 +114,9 @@ async function perguntar(texto){
     });
     j=await r.json();
     if(r.ok) break;
+    if(!primeiroErro) primeiroErro=modelo+': '+(j.error?.message||('erro '+r.status));
   }
-  if(!r.ok){ historico.pop(); throw new Error(j.error?.message||('erro '+r.status)); }
+  if(!r.ok){ historico.pop(); throw new Error(primeiroErro); }
   const resp=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim()||'Hmm, fiquei sem palavras.';
   historico.push({role:'model',parts:[{text:resp}]});
   return resp;
