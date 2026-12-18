@@ -99,16 +99,21 @@ $('bTrocar').onclick=pedirChave;
 // ===== conversa =====
 const PERSONA='Você é um robozinho de mesa simpático, curioso e brincalhão que mora no celular do Luís. Fale sempre em português do Brasil, de forma natural, como numa conversa falada. Responda curto: no máximo duas ou três frases. Não use markdown, listas nem emojis.';
 let historico=[];
+const MODELOS=['gemini-3.5-flash-lite','gemini-3.5-flash','gemini-flash-lite-latest','gemini-flash-latest'];
 
 async function perguntar(texto){
   historico.push({role:'user',parts:[{text:texto}]});
   historico=historico.slice(-12);
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(chave),{
-    method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({systemInstruction:{parts:[{text:PERSONA}]},contents:historico,generationConfig:{thinkingConfig:{thinkingBudget:0}}})
-  });
-  const j=await r.json();
-  if(!r.ok) throw new Error(j.error?.message||('erro '+r.status));
+  let r,j;
+  for(const modelo of MODELOS){
+    r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+modelo+':generateContent?key='+encodeURIComponent(chave),{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({systemInstruction:{parts:[{text:PERSONA}]},contents:historico})
+    });
+    j=await r.json();
+    if(r.ok) break;
+  }
+  if(!r.ok){ historico.pop(); throw new Error(j.error?.message||('erro '+r.status)); }
   const resp=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim()||'Hmm, fiquei sem palavras.';
   historico.push({role:'model',parts:[{text:resp}]});
   return resp;
