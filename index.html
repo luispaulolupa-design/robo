@@ -1,48 +1,62 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Rosto do robô</title>
-<meta name="claude:search" content="Rosto animado de um robô de mesa para abrir no celular em tela cheia. Dois olhos grandes e luminosos piscam, olham em volta e seguem o dedo na tela; com a câmera, seguem o rosto de quem está na frente. Lembra o rosto de um robozinho de brinquedo.">
-<meta name="claude:viewport-fit-sides" content="cover">
 <style>
 :root{color-scheme:dark;--bg:#05080a;--eye:#5ff2d0;--glow:rgba(95,242,208,.45)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font:15px/1.4 system-ui,sans-serif;color:#9fb8b0}
 #face{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:12vmin}
-.eye{width:26vmin;height:34vmin;border-radius:9vmin;background:var(--eye);box-shadow:0 0 6vmin var(--glow);position:relative;overflow:hidden;transition:transform .12s ease-out,height .25s,border-radius .25s}
+.eye{width:26vmin;height:34vmin;border-radius:9vmin;background:var(--eye);box-shadow:0 0 6vmin var(--glow);position:relative;overflow:hidden;transition:transform .12s ease-out,height .25s,width .25s,border-radius .25s,background .3s}
 .eye::after{content:"";position:absolute;width:6vmin;height:6vmin;border-radius:50%;background:rgba(255,255,255,.55);top:5vmin;right:5vmin}
 .lid{position:absolute;left:-10%;width:120%;height:60%;background:var(--bg);border-radius:50%;bottom:-62%;transition:bottom .25s}
 body.feliz .lid{bottom:-30%}
 body.feliz .eye{height:26vmin}
+body.ouvindo .eye{width:29vmin;height:37vmin;background:#8ff7ff}
+body.pensando .eye{height:20vmin}
 #bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:10px max(16px,env(safe-area-inset-left,0px)) calc(12px + env(safe-area-inset-bottom,0px));transition:opacity .4s}
 body.limpo #bar{opacity:0;pointer-events:none}
 button{font:inherit;color:#d9fff4;background:#12201d;border:1px solid #24423b;border-radius:22px;min-height:44px;padding:0 18px}
 button:focus-visible{outline:2px solid var(--eye);outline-offset:2px}
-#msg{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;padding:0 16px}
+#bFalar{background:#1d4a40;border-color:#5ff2d0}
+#msg{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;padding:0 16px;min-height:1.4em}
+#fala{position:fixed;left:0;right:0;bottom:calc(70px + env(safe-area-inset-bottom,0px));text-align:center;padding:0 24px;color:#d9fff4;font-size:17px;pointer-events:none}
+#chave{position:fixed;inset:0;background:rgba(5,8,10,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;touch-action:auto}
+#chave input{font:16px system-ui;width:min(420px,100%);padding:12px;border-radius:12px;border:1px solid #24423b;background:#0d1715;color:#fff}
+#chave p{max-width:420px;text-align:center;margin:0}
 video{display:none}
 @media(prefers-reduced-motion:reduce){.eye,.lid{transition:none}}
 </style>
-
+</head><body>
 <div id="face"><div class="eye" id="e1"><div class="lid"></div></div><div class="eye" id="e2"><div class="lid"></div></div></div>
 <p id="msg"></p>
+<p id="fala"></p>
 <div id="bar">
+  <button id="bFalar">Falar</button>
   <button id="bTela">Tela cheia</button>
   <button id="bCam">Seguir meu rosto</button>
   <button id="bHumor">Feliz</button>
+  <button id="bTrocar">Trocar chave</button>
+</div>
+<div id="chave" hidden>
+  <p>Cole aqui a chave do Gemini. Ela fica guardada só neste celular.</p>
+  <input id="iChave" type="password" autocomplete="off" placeholder="Chave da API">
+  <button id="bSalvar">Salvar</button>
+  <button id="bCancelar">Cancelar</button>
 </div>
 <video id="cam" playsinline muted></video>
 
 <script>
 {
-const eyes=[document.getElementById('e1'),document.getElementById('e2')];
-const msg=document.getElementById('msg');
-let alvo={x:0,y:0}, atual={x:0,y:0}, piscando=false, ultimoAlvo=0;
+const $=id=>document.getElementById(id);
+const eyes=[$('e1'),$('e2')], msg=$('msg'), fala=$('fala');
+let alvo={x:0,y:0}, atual={x:0,y:0}, piscando=false, ultimoAlvo=0, falando=false;
 
 function olhar(x,y){alvo.x=Math.max(-1,Math.min(1,x));alvo.y=Math.max(-1,Math.min(1,y));ultimoAlvo=Date.now();}
-
-function quadro(){
+function quadro(t){
   atual.x+=(alvo.x-atual.x)*.18; atual.y+=(alvo.y-atual.y)*.18;
-  const dx=atual.x*9, dy=atual.y*7, s=piscando?.08:1;
+  const pulo=falando?Math.sin(t/90)*1.2:0;
+  const dx=atual.x*9, dy=atual.y*7+pulo, s=piscando?.08:1;
   eyes.forEach(e=>e.style.transform=`translate(${dx}vmin,${dy}vmin) scaleY(${s})`);
   requestAnimationFrame(quadro);
 }
@@ -54,28 +68,99 @@ function piscar(){
   setTimeout(piscar,2200+Math.random()*3500);
 }
 setTimeout(piscar,1500);
+setInterval(()=>{ if(Date.now()-ultimoAlvo>2500){ if(Math.random()<.6) olhar((Math.random()*2-1)*.8,(Math.random()*2-1)*.5); else olhar(0,0); ultimoAlvo=Date.now()-1500; } },1800);
 
-// olhar à toa quando ninguém está chamando atenção
-setInterval(()=>{ if(Date.now()-ultimoAlvo>2500){ const r=Math.random(); if(r<.6) olhar((Math.random()*2-1)*.8,(Math.random()*2-1)*.5); else olhar(0,0); ultimoAlvo=Date.now()-1500; } },1800);
+addEventListener('pointermove',ev=>{ if(ev.target.closest('#bar,#chave'))return; olhar(ev.clientX/innerWidth*2-1, ev.clientY/innerHeight*2-1); });
 
-// seguir o dedo
-function toque(ev){ olhar(ev.clientX/innerWidth*2-1, ev.clientY/innerHeight*2-1); }
-addEventListener('pointermove',toque); addEventListener('pointerdown',toque);
-
-// esconder botões depois de um tempo
-let tBar; function mostrarBar(){document.body.classList.remove('limpo');clearTimeout(tBar);tBar=setTimeout(()=>document.body.classList.add('limpo'),5000);}
+let tBar; function mostrarBar(){document.body.classList.remove('limpo');clearTimeout(tBar);tBar=setTimeout(()=>document.body.classList.add('limpo'),6000);}
 addEventListener('pointerdown',mostrarBar); mostrarBar();
 
-document.getElementById('bTela').onclick=async()=>{
+// manter a tela acesa
+let trava=null;
+async function manterAceso(){ try{ trava=await navigator.wakeLock?.request('screen'); }catch(e){} }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') manterAceso(); });
+
+$('bTela').onclick=async()=>{
+  manterAceso();
   try{ await document.documentElement.requestFullscreen(); await screen.orientation?.lock?.('landscape').catch(()=>{}); }catch(e){ msg.textContent='Tela cheia não liberada aqui.'; }
 };
+$('bHumor').onclick=e=>{ const f=document.body.classList.toggle('feliz'); e.target.textContent=f?'Normal':'Feliz'; };
 
-document.getElementById('bHumor').onclick=e=>{ const f=document.body.classList.toggle('feliz'); e.target.textContent=f?'Normal':'Feliz'; };
+// ===== chave do Gemini (fica só neste aparelho) =====
+const ler=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const gravar=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let chave=ler('gemini_chave')||'';
+function pedirChave(){ $('chave').hidden=false; $('iChave').value=''; $('iChave').focus(); }
+$('bSalvar').onclick=()=>{ const v=$('iChave').value.trim(); if(!v)return; chave=v; gravar('gemini_chave',v); $('chave').hidden=true; msg.textContent='Chave salva. Toque em Falar.'; };
+$('bCancelar').onclick=()=>{ $('chave').hidden=true; };
+$('bTrocar').onclick=pedirChave;
 
-// câmera + detecção de rosto
-const video=document.getElementById('cam');
+// ===== conversa =====
+const PERSONA='Você é um robozinho de mesa simpático, curioso e brincalhão que mora no celular do Luís. Fale sempre em português do Brasil, de forma natural, como numa conversa falada. Responda curto: no máximo duas ou três frases. Não use markdown, listas nem emojis.';
+let historico=[];
+
+async function perguntar(texto){
+  historico.push({role:'user',parts:[{text:texto}]});
+  historico=historico.slice(-12);
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(chave),{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({systemInstruction:{parts:[{text:PERSONA}]},contents:historico,generationConfig:{thinkingConfig:{thinkingBudget:0}}})
+  });
+  const j=await r.json();
+  if(!r.ok) throw new Error(j.error?.message||('erro '+r.status));
+  const resp=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim()||'Hmm, fiquei sem palavras.';
+  historico.push({role:'model',parts:[{text:resp}]});
+  return resp;
+}
+
+function dizer(texto){
+  return new Promise(ok=>{
+    const u=new SpeechSynthesisUtterance(texto);
+    u.lang='pt-BR'; u.rate=1.05; u.pitch=1.3;
+    const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith('pt'));
+    if(v) u.voice=v;
+    u.onstart=()=>{falando=true;};
+    u.onend=u.onerror=()=>{falando=false;ok();};
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  });
+}
+
+const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
+let ocupado=false;
+$('bFalar').onclick=()=>{
+  if(!chave){ pedirChave(); return; }
+  if(!Rec){ msg.textContent='Este navegador não reconhece voz. Use o Chrome.'; return; }
+  if(ocupado) return;
+  manterAceso();
+  speechSynthesis.cancel();
+  const rec=new Rec(); rec.lang='pt-BR'; rec.interimResults=true; rec.maxAlternatives=1;
+  let final='';
+  ocupado=true; document.body.classList.add('ouvindo'); msg.textContent='Ouvindo…'; fala.textContent='';
+  rec.onresult=e=>{ let t=''; for(const r of e.results) t+=r[0].transcript; fala.textContent=t; final=t; };
+  rec.onerror=e=>{ msg.textContent=e.error==='not-allowed'?'Libere o microfone pra eu te ouvir.':'Não te ouvi direito. Tenta de novo.'; };
+  rec.onend=async()=>{
+    document.body.classList.remove('ouvindo');
+    if(!final.trim()){ ocupado=false; if(msg.textContent==='Ouvindo…') msg.textContent=''; return; }
+    document.body.classList.add('pensando'); msg.textContent='';
+    try{
+      const resp=await perguntar(final.trim());
+      document.body.classList.remove('pensando');
+      fala.textContent=resp;
+      await dizer(resp);
+    }catch(err){
+      document.body.classList.remove('pensando');
+      msg.textContent='Não consegui falar com o Gemini: '+err.message;
+    }
+    ocupado=false;
+  };
+  try{ rec.start(); }catch(e){ ocupado=false; document.body.classList.remove('ouvindo'); }
+};
+speechSynthesis.getVoices();
+
+// ===== câmera + detecção de rosto =====
+const video=$('cam');
 let detector=null, rodando=false;
-document.getElementById('bCam').onclick=async()=>{
+$('bCam').onclick=async()=>{
   if(rodando) return;
   msg.textContent='Abrindo a câmera…';
   try{
@@ -102,5 +187,4 @@ document.getElementById('bCam').onclick=async()=>{
 };
 }
 </script>
-
-</html>
+</body></html>
