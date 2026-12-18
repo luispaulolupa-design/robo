@@ -100,7 +100,7 @@ $('bTrocar').onclick=pedirChave;
 const PERSONA='Você é um robozinho de mesa simpático, curioso e brincalhão que mora no celular do Luís. Fale sempre em português do Brasil, de forma natural, como numa conversa falada. Responda curto: no máximo duas ou três frases. Não use markdown, listas nem emojis.';
 let historico=[];
 const MODELOS=['gemini-3.5-flash-lite','gemini-3.5-flash'];
-const VERSAO='versão 4';
+const VERSAO='versão 5';
 msg.textContent=VERSAO; setTimeout(()=>{ if(msg.textContent===VERSAO) msg.textContent=''; },4000);
 
 async function perguntar(texto){
@@ -135,22 +135,21 @@ function dizer(texto){
 }
 
 const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
-let ocupado=false;
-$('bFalar').onclick=()=>{
-  if(!chave){ pedirChave(); return; }
-  if(!Rec){ msg.textContent='Este navegador não reconhece voz. Use o Chrome.'; return; }
-  if(ocupado) return;
-  manterAceso();
-  speechSynthesis.cancel();
+// modo conversa: toca uma vez em "Conversar" e ele fica ouvindo sozinho,
+// responde, e volta a ouvir. Toca de novo pra desligar.
+let conversando=false, ouvindoAgora=false, semMic=false;
+function ouvir(){
+  if(!conversando || ouvindoAgora) return;
   const rec=new Rec(); rec.lang='pt-BR'; rec.interimResults=true; rec.maxAlternatives=1;
   let final='';
-  ocupado=true; document.body.classList.add('ouvindo'); msg.textContent='Ouvindo…'; fala.textContent='';
+  ouvindoAgora=true; document.body.classList.add('ouvindo'); msg.textContent='';
   rec.onresult=e=>{ let t=''; for(const r of e.results) t+=r[0].transcript; fala.textContent=t; final=t; };
-  rec.onerror=e=>{ msg.textContent=e.error==='not-allowed'?'Libere o microfone pra eu te ouvir.':'Não te ouvi direito. Tenta de novo.'; };
+  rec.onerror=e=>{ if(e.error==='not-allowed'){ semMic=true; msg.textContent='Libere o microfone pra eu te ouvir.'; desligar(); } };
   rec.onend=async()=>{
-    document.body.classList.remove('ouvindo');
-    if(!final.trim()){ ocupado=false; if(msg.textContent==='Ouvindo…') msg.textContent=''; return; }
-    document.body.classList.add('pensando'); msg.textContent='';
+    ouvindoAgora=false; document.body.classList.remove('ouvindo');
+    if(!conversando) return;
+    if(!final.trim()){ setTimeout(ouvir,300); return; }   // silêncio: volta a ouvir
+    document.body.classList.add('pensando');
     try{
       const resp=await perguntar(final.trim());
       document.body.classList.remove('pensando');
@@ -160,9 +159,20 @@ $('bFalar').onclick=()=>{
       document.body.classList.remove('pensando');
       msg.textContent='Não consegui falar com o Gemini: '+err.message;
     }
-    ocupado=false;
+    setTimeout(ouvir,400);
   };
-  try{ rec.start(); }catch(e){ ocupado=false; document.body.classList.remove('ouvindo'); }
+  try{ rec.start(); }catch(e){ ouvindoAgora=false; setTimeout(ouvir,1000); }
+}
+function desligar(){ conversando=false; $('bFalar').textContent='Conversar'; document.body.classList.remove('ouvindo'); }
+$('bFalar').textContent='Conversar';
+$('bFalar').onclick=()=>{
+  if(!chave){ pedirChave(); return; }
+  if(!Rec){ msg.textContent='Este navegador não reconhece voz. Use o Chrome.'; return; }
+  if(conversando){ desligar(); speechSynthesis.cancel(); msg.textContent='Conversa pausada.'; return; }
+  manterAceso();
+  conversando=true; semMic=false; $('bFalar').textContent='Parar conversa';
+  msg.textContent='Pode falar comigo.';
+  ouvir();
 };
 speechSynthesis.getVoices();
 
