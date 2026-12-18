@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rosto do robô</title>
+<meta name="claude:search" content="Rosto animado de um robô de mesa para abrir no celular em tela cheia. Dois olhos grandes e luminosos piscam, olham em volta e seguem o dedo na tela; com a câmera, seguem o rosto de quem está na frente. Lembra o rosto de um robozinho de brinquedo.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{color-scheme:dark;--bg:#05080a;--eye:#5ff2d0;--glow:rgba(95,242,208,.45)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font:15px/1.4 system-ui,sans-serif;color:#9fb8b0}
+#face{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:12vmin}
+.eye{width:26vmin;height:34vmin;border-radius:9vmin;background:var(--eye);box-shadow:0 0 6vmin var(--glow);position:relative;overflow:hidden;transition:transform .12s ease-out,height .25s,border-radius .25s}
+.eye::after{content:"";position:absolute;width:6vmin;height:6vmin;border-radius:50%;background:rgba(255,255,255,.55);top:5vmin;right:5vmin}
+.lid{position:absolute;left:-10%;width:120%;height:60%;background:var(--bg);border-radius:50%;bottom:-62%;transition:bottom .25s}
+body.feliz .lid{bottom:-30%}
+body.feliz .eye{height:26vmin}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:10px max(16px,env(safe-area-inset-left,0px)) calc(12px + env(safe-area-inset-bottom,0px));transition:opacity .4s}
+body.limpo #bar{opacity:0;pointer-events:none}
+button{font:inherit;color:#d9fff4;background:#12201d;border:1px solid #24423b;border-radius:22px;min-height:44px;padding:0 18px}
+button:focus-visible{outline:2px solid var(--eye);outline-offset:2px}
+#msg{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;padding:0 16px}
+video{display:none}
+@media(prefers-reduced-motion:reduce){.eye,.lid{transition:none}}
+</style>
+
+<div id="face"><div class="eye" id="e1"><div class="lid"></div></div><div class="eye" id="e2"><div class="lid"></div></div></div>
+<p id="msg"></p>
+<div id="bar">
+  <button id="bTela">Tela cheia</button>
+  <button id="bCam">Seguir meu rosto</button>
+  <button id="bHumor">Feliz</button>
+</div>
+<video id="cam" playsinline muted></video>
+
+<script>
+{
+const eyes=[document.getElementById('e1'),document.getElementById('e2')];
+const msg=document.getElementById('msg');
+let alvo={x:0,y:0}, atual={x:0,y:0}, piscando=false, ultimoAlvo=0;
+
+function olhar(x,y){alvo.x=Math.max(-1,Math.min(1,x));alvo.y=Math.max(-1,Math.min(1,y));ultimoAlvo=Date.now();}
+
+function quadro(){
+  atual.x+=(alvo.x-atual.x)*.18; atual.y+=(alvo.y-atual.y)*.18;
+  const dx=atual.x*9, dy=atual.y*7, s=piscando?.08:1;
+  eyes.forEach(e=>e.style.transform=`translate(${dx}vmin,${dy}vmin) scaleY(${s})`);
+  requestAnimationFrame(quadro);
+}
+requestAnimationFrame(quadro);
+
+function piscar(){
+  piscando=true; setTimeout(()=>piscando=false,120);
+  if(Math.random()<.2) setTimeout(()=>{piscando=true;setTimeout(()=>piscando=false,110)},260);
+  setTimeout(piscar,2200+Math.random()*3500);
+}
+setTimeout(piscar,1500);
+
+// olhar à toa quando ninguém está chamando atenção
+setInterval(()=>{ if(Date.now()-ultimoAlvo>2500){ const r=Math.random(); if(r<.6) olhar((Math.random()*2-1)*.8,(Math.random()*2-1)*.5); else olhar(0,0); ultimoAlvo=Date.now()-1500; } },1800);
+
+// seguir o dedo
+function toque(ev){ olhar(ev.clientX/innerWidth*2-1, ev.clientY/innerHeight*2-1); }
+addEventListener('pointermove',toque); addEventListener('pointerdown',toque);
+
+// esconder botões depois de um tempo
+let tBar; function mostrarBar(){document.body.classList.remove('limpo');clearTimeout(tBar);tBar=setTimeout(()=>document.body.classList.add('limpo'),5000);}
+addEventListener('pointerdown',mostrarBar); mostrarBar();
+
+document.getElementById('bTela').onclick=async()=>{
+  try{ await document.documentElement.requestFullscreen(); await screen.orientation?.lock?.('landscape').catch(()=>{}); }catch(e){ msg.textContent='Tela cheia não liberada aqui.'; }
+};
+
+document.getElementById('bHumor').onclick=e=>{ const f=document.body.classList.toggle('feliz'); e.target.textContent=f?'Normal':'Feliz'; };
+
+// câmera + detecção de rosto
+const video=document.getElementById('cam');
+let detector=null, rodando=false;
+document.getElementById('bCam').onclick=async()=>{
+  if(rodando) return;
+  msg.textContent='Abrindo a câmera…';
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:320,height:240}});
+    video.srcObject=st; await video.play();
+  }catch(e){ msg.textContent='A câmera não abriu aqui. Por enquanto ele segue o seu dedo.'; return; }
+  try{
+    if('FaceDetector' in window){ const fd=new FaceDetector({fastMode:true,maxDetectedFaces:1}); detector=async()=>{const r=await fd.detect(video);return r[0]?{x:(r[0].boundingBox.x+r[0].boundingBox.width/2)/video.videoWidth,y:(r[0].boundingBox.y+r[0].boundingBox.height/2)/video.videoHeight}:null}; }
+    else{
+      msg.textContent='Carregando o reconhecimento de rosto…';
+      await new Promise((ok,err)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1646425229/face_detection.js';s.onload=ok;s.onerror=err;document.head.appendChild(s);});
+      const fd=new FaceDetection({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1646425229/'+f});
+      fd.setOptions({model:'short',minDetectionConfidence:.5});
+      let ultimo=null; fd.onResults(r=>{const d=r.detections&&r.detections[0];ultimo=d?{x:d.boundingBox.xCenter,y:d.boundingBox.yCenter}:null;});
+      await fd.initialize();
+      detector=async()=>{await fd.send({image:video});return ultimo;};
+    }
+  }catch(e){ msg.textContent='O reconhecimento de rosto não carregou aqui.'; return; }
+  rodando=true; msg.textContent='';
+  (async function loop(){
+    try{ const p=await detector(); if(p) olhar(-(p.x*2-1)*1.3,(p.y*2-1)*1.1); }catch(e){}
+    setTimeout(loop,80);
+  })();
+};
+}
+</script>
+
+</html>
