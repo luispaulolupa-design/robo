@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Rosto do robô</title>
+<title>Sofia</title>
+<meta name="theme-color" content="#05080a">
 <style>
 :root{color-scheme:dark;--bg:#05080a;--eye:#5ff2d0;--glow:rgba(95,242,208,.45)}
 *{box-sizing:border-box;min-width:0}
@@ -10,59 +11,90 @@ body{background:var(--bg);overflow:hidden;touch-action:none;user-select:none;-we
 #face{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:12vmin}
 .eye{width:26vmin;height:34vmin;border-radius:9vmin;background:var(--eye);box-shadow:0 0 6vmin var(--glow);position:relative;overflow:hidden;transition:transform .12s ease-out,height .25s,width .25s,border-radius .25s,background .3s}
 .eye::after{content:"";position:absolute;width:6vmin;height:6vmin;border-radius:50%;background:rgba(255,255,255,.55);top:5vmin;right:5vmin}
-.lid{position:absolute;left:-10%;width:120%;height:60%;background:var(--bg);border-radius:50%;bottom:-62%;transition:bottom .25s}
-body.feliz .lid{bottom:-30%}
-body.feliz .eye{height:26vmin}
 body.ouvindo .eye{width:29vmin;height:37vmin;background:#8ff7ff}
 body.pensando .eye{height:20vmin}
-#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:10px max(16px,env(safe-area-inset-left,0px)) calc(12px + env(safe-area-inset-bottom,0px));transition:opacity .4s}
+body.anotando .eye{height:24vmin;width:28vmin;border-radius:7vmin}
+#rec{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px));width:16px;height:16px;border-radius:50%;background:#ff3b4a;box-shadow:0 0 12px #ff3b4a;animation:pulso 1.6s ease-in-out infinite}
+@keyframes pulso{50%{opacity:.35}}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:18px;justify-content:center;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));transition:opacity .4s}
 body.limpo #bar{opacity:0;pointer-events:none}
+.ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#12201d;border:1px solid #24423b;color:#d9fff4;padding:0}
+.ic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic.on{background:#1d4a40;border-color:#5ff2d0}
+#bNota.on{background:#4a1d24;border-color:#ff3b4a}
 button{font:inherit;color:#d9fff4;background:#12201d;border:1px solid #24423b;border-radius:22px;min-height:44px;padding:0 18px}
-button:focus-visible{outline:2px solid var(--eye);outline-offset:2px}
-#bFalar{background:#1d4a40;border-color:#5ff2d0}
-#msg{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;padding:0 16px;min-height:1.4em}
-#fala{position:fixed;left:0;right:0;bottom:calc(70px + env(safe-area-inset-bottom,0px));text-align:center;padding:0 24px;color:#d9fff4;font-size:17px;pointer-events:none}
-#chave{position:fixed;inset:0;background:rgba(5,8,10,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;touch-action:auto}
-#chave input{font:16px system-ui;width:min(420px,100%);padding:12px;border-radius:12px;border:1px solid #24423b;background:#0d1715;color:#fff}
-#chave p{max-width:420px;text-align:center;margin:0}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--eye);outline-offset:2px}
+#msg{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:40px;right:40px;text-align:center;min-height:1.4em}
+#fala{position:fixed;left:0;right:0;bottom:calc(86px + env(safe-area-inset-bottom,0px));text-align:center;padding:0 24px;color:#d9fff4;font-size:17px;pointer-events:none}
+.painel{position:fixed;inset:0;background:rgba(5,8,10,.97);overflow:auto;touch-action:auto;padding:max(20px,env(safe-area-inset-top,0px)) 16px 24px}
+.painel>div{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.painel h2{margin:4px 0;color:#d9fff4;font-size:20px}
+.painel label{color:#d9fff4;font-size:15px;margin-top:8px}
+.painel p{margin:0;font-size:14px}
+.painel input,.painel select{font:16px system-ui;width:100%;padding:12px;border-radius:12px;border:1px solid #24423b;background:#0d1715;color:#fff}
+.linha{display:flex;gap:10px;flex-wrap:wrap}
 video{display:none}
-@media(prefers-reduced-motion:reduce){.eye,.lid{transition:none}}
+@media(prefers-reduced-motion:reduce){.eye{transition:none}#rec{animation:none}}
 </style>
 </head><body>
-<div id="face"><div class="eye" id="e1"><div class="lid"></div></div><div class="eye" id="e2"><div class="lid"></div></div></div>
+<div id="face"><div class="eye" id="e1"></div><div class="eye" id="e2"></div></div>
+<div id="rec" hidden title="Anotando"></div>
 <p id="msg"></p>
 <p id="fala"></p>
+
 <div id="bar">
-  <button id="bFalar">Falar</button>
-  <button id="bTela">Tela cheia</button>
-  <button id="bCam">Seguir meu rosto</button>
-  <button id="bHumor">Feliz</button>
-  <button id="bTrocar">Trocar chave</button>
+  <button class="ic" id="bFalar" aria-label="Conversar"></button>
+  <button class="ic" id="bNota" aria-label="Anotar conversa"></button>
+  <button class="ic" id="bConfig" aria-label="Configurações"></button>
 </div>
-<div id="chave" hidden>
-  <p>Cole aqui a chave do Gemini. Ela fica guardada só neste celular.</p>
-  <input id="iChave" type="password" autocomplete="off" placeholder="Chave da API">
-  <button id="bSalvar">Salvar</button>
-  <button id="bCancelar">Cancelar</button>
-</div>
+
+<div id="config" class="painel" hidden><div>
+  <h2>Configurações da Sofia</h2>
+  <label for="sVoz">Voz</label>
+  <select id="sVoz"></select>
+  <label for="rTom">Tom da voz</label>
+  <input id="rTom" type="range" min="0.8" max="2" step="0.1">
+  <div class="linha"><button id="bTestar">Testar voz</button></div>
+  <label for="iChave">Chave do Gemini</label>
+  <input id="iChave" type="password" autocomplete="off" placeholder="Cole a chave aqui">
+  <label for="iDrive">Link do Drive (script da Sofia)</label>
+  <input id="iDrive" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
+  <p>Ficam guardados só neste celular.</p>
+  <div class="linha"><button id="bSalvar">Salvar</button><button id="bTela">Tela cheia</button><button id="bFechar">Fechar</button></div>
+  <p id="versao"></p>
+</div></div>
+
 <video id="cam" playsinline muted></video>
 
 <script>
 {
+const VERSAO='Sofia · versão 7';
 const $=id=>document.getElementById(id);
 const eyes=[$('e1'),$('e2')], msg=$('msg'), fala=$('fala');
-let alvo={x:0,y:0}, atual={x:0,y:0}, piscando=false, ultimoAlvo=0, falando=false;
+const ler=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const gravar=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+function aviso(t,ms){ msg.textContent=t; if(ms) setTimeout(()=>{ if(msg.textContent===t) msg.textContent=''; },ms); }
+aviso(VERSAO,4000); $('versao').textContent=VERSAO;
 
+// ===== ícones =====
+const IC={
+  falar:'<svg viewBox="0 0 24 24"><path d="M4 5h16v10H9l-5 4z"/></svg>',
+  parar:'<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+  nota:'<svg viewBox="0 0 24 24"><path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M9 3v18M12 8h4M12 12h4"/></svg>',
+  config:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
+};
+$('bFalar').innerHTML=IC.falar; $('bNota').innerHTML=IC.nota; $('bConfig').innerHTML=IC.config;
+
+// ===== olhos =====
+let alvo={x:0,y:0}, atual={x:0,y:0}, piscando=false, ultimoAlvo=0, falando=false;
 function olhar(x,y){alvo.x=Math.max(-1,Math.min(1,x));alvo.y=Math.max(-1,Math.min(1,y));ultimoAlvo=Date.now();}
 function quadro(t){
   atual.x+=(alvo.x-atual.x)*.18; atual.y+=(alvo.y-atual.y)*.18;
-  const pulo=falando?Math.sin(t/90)*1.2:0;
-  const dx=atual.x*9, dy=atual.y*7+pulo, s=piscando?.08:1;
-  eyes.forEach(e=>e.style.transform=`translate(${dx}vmin,${dy}vmin) scaleY(${s})`);
+  const pulo=falando?Math.sin(t/90)*1.2:0, s=piscando?.08:1;
+  eyes.forEach(e=>e.style.transform=`translate(${atual.x*9}vmin,${atual.y*7+pulo}vmin) scaleY(${s})`);
   requestAnimationFrame(quadro);
 }
 requestAnimationFrame(quadro);
-
 function piscar(){
   piscando=true; setTimeout(()=>piscando=false,120);
   if(Math.random()<.2) setTimeout(()=>{piscando=true;setTimeout(()=>piscando=false,110)},260);
@@ -70,63 +102,53 @@ function piscar(){
 }
 setTimeout(piscar,1500);
 setInterval(()=>{ if(Date.now()-ultimoAlvo>2500){ if(Math.random()<.6) olhar((Math.random()*2-1)*.8,(Math.random()*2-1)*.5); else olhar(0,0); ultimoAlvo=Date.now()-1500; } },1800);
-
-addEventListener('pointermove',ev=>{ if(ev.target.closest('#bar,#chave'))return; olhar(ev.clientX/innerWidth*2-1, ev.clientY/innerHeight*2-1); });
+addEventListener('pointermove',ev=>{ if(ev.target.closest('#bar,.painel'))return; olhar(ev.clientX/innerWidth*2-1, ev.clientY/innerHeight*2-1); });
 
 let tBar; function mostrarBar(){document.body.classList.remove('limpo');clearTimeout(tBar);tBar=setTimeout(()=>document.body.classList.add('limpo'),6000);}
 addEventListener('pointerdown',mostrarBar); mostrarBar();
 
-// manter a tela acesa
-let trava=null;
-async function manterAceso(){ try{ trava=await navigator.wakeLock?.request('screen'); }catch(e){} }
+// tela sempre acesa
+async function manterAceso(){ try{ await navigator.wakeLock?.request('screen'); }catch(e){} }
+manterAceso();
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') manterAceso(); });
 
-$('bTela').onclick=async()=>{
-  manterAceso();
-  try{ await document.documentElement.requestFullscreen(); await screen.orientation?.lock?.('landscape').catch(()=>{}); }catch(e){ msg.textContent='Tela cheia não liberada aqui.'; }
-};
-$('bHumor').onclick=e=>{ const f=document.body.classList.toggle('feliz'); e.target.textContent=f?'Normal':'Feliz'; };
-
-// ===== chave do Gemini (fica só neste aparelho) =====
-const ler=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
-const gravar=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-let chave=ler('gemini_chave')||'';
-function pedirChave(){ $('chave').hidden=false; $('iChave').value=''; $('iChave').focus(); }
-$('bSalvar').onclick=()=>{ const v=$('iChave').value.trim(); if(!v)return; chave=v; gravar('gemini_chave',v); $('chave').hidden=true; msg.textContent='Chave salva. Toque em Falar.'; };
-$('bCancelar').onclick=()=>{ $('chave').hidden=true; };
-$('bTrocar').onclick=pedirChave;
-
-// ===== conversa =====
-const PERSONA='Você é um robozinho de mesa simpático, curioso e brincalhão que mora no celular do Luís. Fale sempre em português do Brasil, de forma natural, como numa conversa falada. Responda curto: no máximo duas ou três frases. Não use markdown, listas nem emojis.';
-let historico=[];
-const MODELOS=['gemini-3.5-flash-lite','gemini-3.5-flash'];
-const VERSAO='versão 5';
-msg.textContent=VERSAO; setTimeout(()=>{ if(msg.textContent===VERSAO) msg.textContent=''; },4000);
-
-async function perguntar(texto){
-  historico.push({role:'user',parts:[{text:texto}]});
-  historico=historico.slice(-12);
-  let r,j,primeiroErro='';
-  for(const modelo of MODELOS){
-    r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+modelo+':generateContent?key='+encodeURIComponent(chave),{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({systemInstruction:{parts:[{text:PERSONA}]},contents:historico})
-    });
-    j=await r.json();
-    if(r.ok) break;
-    if(!primeiroErro) primeiroErro=modelo+': '+(j.error?.message||('erro '+r.status));
-  }
-  if(!r.ok){ historico.pop(); throw new Error(primeiroErro); }
-  const resp=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim()||'Hmm, fiquei sem palavras.';
-  historico.push({role:'model',parts:[{text:resp}]});
-  return resp;
+// ===== configurações =====
+let chave=ler('gemini_chave')||'', linkDrive=ler('sofia_drive')||'';
+let vozNome=ler('sofia_voz')||'', tom=parseFloat(ler('sofia_tom')||'1.4');
+function vozesPt(){ return speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith('pt')); }
+function encherVozes(){
+  const vs=vozesPt(), sel=$('sVoz'); sel.innerHTML='';
+  if(!vs.length){ const o=document.createElement('option'); o.textContent='Voz padrão do celular'; o.value=''; sel.appendChild(o); return; }
+  vs.forEach(v=>{ const o=document.createElement('option'); o.value=v.name; o.textContent=v.name+' ('+v.lang+')'; sel.appendChild(o); });
+  if(vozNome) sel.value=vozNome;
 }
+speechSynthesis.onvoiceschanged=encherVozes; encherVozes();
+function abrirConfig(){
+  encherVozes(); $('rTom').value=tom; $('iChave').value=chave; $('iDrive').value=linkDrive;
+  $('config').hidden=false;
+}
+$('bConfig').onclick=abrirConfig;
+$('bFechar').onclick=()=>{ $('config').hidden=true; };
+$('bSalvar').onclick=()=>{
+  chave=$('iChave').value.trim(); gravar('gemini_chave',chave||null);
+  linkDrive=$('iDrive').value.trim(); gravar('sofia_drive',linkDrive||null);
+  vozNome=$('sVoz').value; gravar('sofia_voz',vozNome);
+  tom=parseFloat($('rTom').value); gravar('sofia_tom',String(tom));
+  $('config').hidden=true; aviso('Configurações salvas.',3000);
+};
+$('bTestar').onclick=()=>{ vozNome=$('sVoz').value; tom=parseFloat($('rTom').value); dizer('Oi, Luís! Eu sou a Sofia.'); };
+$('bTela').onclick=async()=>{
+  $('config').hidden=true;
+  try{ await document.documentElement.requestFullscreen(); await screen.orientation?.lock?.('landscape').catch(()=>{}); }catch(e){ aviso('Tela cheia não liberada aqui.',3000); }
+};
 
+// ===== fala da Sofia =====
 function dizer(texto){
   return new Promise(ok=>{
+    if(anotando){ ok(); return; }          // no caderninho ela fica muda
     const u=new SpeechSynthesisUtterance(texto);
-    u.lang='pt-BR'; u.rate=1.05; u.pitch=1.3;
-    const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith('pt'));
+    u.lang='pt-BR'; u.rate=1.05; u.pitch=tom;
+    const v=vozesPt().find(v=>v.name===vozNome)||vozesPt()[0];
     if(v) u.voice=v;
     u.onstart=()=>{falando=true;};
     u.onend=u.onerror=()=>{falando=false;ok();};
@@ -134,62 +156,151 @@ function dizer(texto){
   });
 }
 
+// ===== Gemini =====
+const MODELOS=['gemini-3.5-flash-lite','gemini-3.5-flash'];
+async function gemini(sistema,conteudos){
+  let r,j,erro1='';
+  for(const m of MODELOS){
+    r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent?key='+encodeURIComponent(chave),{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({systemInstruction:{parts:[{text:sistema}]},contents:conteudos})
+    });
+    j=await r.json();
+    if(r.ok) return (j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim();
+    if(!erro1) erro1=m+': '+(j.error?.message||('erro '+r.status));
+  }
+  throw new Error(erro1);
+}
+
+const PERSONA='Você é a Sofia, uma robozinha de mesa simpática, curiosa e brincalhona que mora no celular do Luís. Você se identifica no feminino: fale sempre de si mesma no feminino (por exemplo "eu estou animada", "fiquei curiosa") e, se perguntarem seu nome, diga que é Sofia. Fale sempre em português do Brasil, de forma natural, como numa conversa falada. Responda curto: no máximo duas ou três frases. Não use markdown, listas nem emojis.';
+let historico=[];
+async function perguntar(texto){
+  historico.push({role:'user',parts:[{text:texto}]}); historico=historico.slice(-12);
+  try{
+    const resp=await gemini(PERSONA,historico)||'Hmm, fiquei sem palavras.';
+    historico.push({role:'model',parts:[{text:resp}]});
+    return resp;
+  }catch(e){ historico.pop(); throw e; }
+}
+
 const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
-// modo conversa: toca uma vez em "Conversar" e ele fica ouvindo sozinho,
-// responde, e volta a ouvir. Toca de novo pra desligar.
-let conversando=false, ouvindoAgora=false, semMic=false;
+function precisaChave(){ if(chave) return false; aviso('Coloque a chave do Gemini na engrenagem.',5000); abrirConfig(); return true; }
+
+// ===== modo conversa =====
+let conversando=false, ouvindoAgora=false;
 function ouvir(){
-  if(!conversando || ouvindoAgora) return;
-  const rec=new Rec(); rec.lang='pt-BR'; rec.interimResults=true; rec.maxAlternatives=1;
+  if(!conversando || ouvindoAgora || anotando) return;
+  const rec=new Rec(); rec.lang='pt-BR'; rec.interimResults=true;
   let final='';
-  ouvindoAgora=true; document.body.classList.add('ouvindo'); msg.textContent='';
+  ouvindoAgora=true; document.body.classList.add('ouvindo');
   rec.onresult=e=>{ let t=''; for(const r of e.results) t+=r[0].transcript; fala.textContent=t; final=t; };
-  rec.onerror=e=>{ if(e.error==='not-allowed'){ semMic=true; msg.textContent='Libere o microfone pra eu te ouvir.'; desligar(); } };
+  rec.onerror=e=>{ if(e.error==='not-allowed'){ aviso('Libere o microfone pra eu te ouvir.'); pararConversa(); } };
   rec.onend=async()=>{
     ouvindoAgora=false; document.body.classList.remove('ouvindo');
     if(!conversando) return;
-    if(!final.trim()){ setTimeout(ouvir,300); return; }   // silêncio: volta a ouvir
+    if(!final.trim()){ setTimeout(ouvir,300); return; }
     document.body.classList.add('pensando');
-    try{
-      const resp=await perguntar(final.trim());
-      document.body.classList.remove('pensando');
-      fala.textContent=resp;
-      await dizer(resp);
-    }catch(err){
-      document.body.classList.remove('pensando');
-      msg.textContent='Não consegui falar com o Gemini: '+err.message;
-    }
+    try{ const resp=await perguntar(final.trim()); document.body.classList.remove('pensando'); fala.textContent=resp; await dizer(resp); }
+    catch(err){ document.body.classList.remove('pensando'); aviso('Não consegui falar com o Gemini: '+err.message); }
     setTimeout(ouvir,400);
   };
   try{ rec.start(); }catch(e){ ouvindoAgora=false; setTimeout(ouvir,1000); }
 }
-function desligar(){ conversando=false; $('bFalar').textContent='Conversar'; document.body.classList.remove('ouvindo'); }
-$('bFalar').textContent='Conversar';
+function pararConversa(){ conversando=false; $('bFalar').innerHTML=IC.falar; $('bFalar').classList.remove('on'); $('bFalar').setAttribute('aria-label','Conversar'); document.body.classList.remove('ouvindo'); }
 $('bFalar').onclick=()=>{
-  if(!chave){ pedirChave(); return; }
-  if(!Rec){ msg.textContent='Este navegador não reconhece voz. Use o Chrome.'; return; }
-  if(conversando){ desligar(); speechSynthesis.cancel(); msg.textContent='Conversa pausada.'; return; }
+  if(!Rec){ aviso('Este navegador não reconhece voz. Use o Chrome.'); return; }
+  if(conversando){ pararConversa(); speechSynthesis.cancel(); aviso('Conversa pausada.',2500); return; }
+  if(anotando){ aviso('Primeiro encerre a anotação.',3000); return; }
+  if(precisaChave()) return;
   manterAceso();
-  conversando=true; semMic=false; $('bFalar').textContent='Parar conversa';
-  msg.textContent='Pode falar comigo.';
-  ouvir();
+  conversando=true; $('bFalar').innerHTML=IC.parar; $('bFalar').classList.add('on'); $('bFalar').setAttribute('aria-label','Parar conversa');
+  aviso('Pode falar comigo.',2500); ouvir();
 };
-speechSynthesis.getVoices();
 
-// ===== câmera + detecção de rosto =====
+// ===== caderninho: ouvir em silêncio, resumir e mandar pro Drive =====
+let anotando=false, recNota=null, linhas=[], inicioNota=0, ultimaFala=0, vigia=null;
+const SILENCIO_MAX=10*60*1000;       // 10 minutos sem fala encerra sozinha
+function horaAgora(){ const d=new Date(); return d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
+function guardarPendente(){ gravar('sofia_pendente',JSON.stringify({inicio:inicioNota,linhas})); }
+
+function escutarNota(){
+  if(!anotando) return;
+  const rec=new Rec(); rec.lang='pt-BR'; rec.continuous=true; rec.interimResults=false;
+  recNota=rec;
+  rec.onresult=e=>{
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      if(e.results[i].isFinal){
+        const t=e.results[i][0].transcript.trim();
+        if(t){ linhas.push('['+horaAgora()+'] '+t); ultimaFala=Date.now(); guardarPendente(); }   // salva a cada frase
+      }
+    }
+  };
+  rec.onerror=e=>{ if(e.error==='not-allowed'){ aviso('Libere o microfone pra eu anotar.'); encerrarNota(false); } };
+  rec.onend=()=>{ if(anotando) setTimeout(escutarNota,250); };
+  try{ rec.start(); }catch(e){ setTimeout(escutarNota,1000); }
+}
+function comecarNota(){
+  if(!Rec){ aviso('Este navegador não reconhece voz. Use o Chrome.'); return; }
+  if(precisaChave()) return;
+  if(!linkDrive){ aviso('Coloque o link do Drive na engrenagem.',5000); abrirConfig(); return; }
+  if(conversando) pararConversa();
+  speechSynthesis.cancel(); fala.textContent='';
+  anotando=true; linhas=[]; inicioNota=Date.now(); ultimaFala=Date.now(); guardarPendente();
+  document.body.classList.add('anotando'); $('rec').hidden=false; $('bNota').classList.add('on'); $('bNota').setAttribute('aria-label','Encerrar anotação');
+  manterAceso(); escutarNota();
+  vigia=setInterval(()=>{ if(Date.now()-ultimaFala>SILENCIO_MAX) encerrarNota(true); },30000);
+  aviso('Anotando em silêncio.',2500);
+}
+async function encerrarNota(enviar){
+  anotando=false; clearInterval(vigia);
+  try{ recNota?.stop(); }catch(e){}
+  document.body.classList.remove('anotando'); $('rec').hidden=true; $('bNota').classList.remove('on'); $('bNota').setAttribute('aria-label','Anotar conversa');
+  if(enviar) await enviarPendente();
+}
+$('bNota').onclick=()=>{ anotando?encerrarNota(true):comecarNota(); };
+
+async function enviarPendente(){
+  let p; try{ p=JSON.parse(ler('sofia_pendente')||'null'); }catch(e){ p=null; }
+  if(!p||!p.linhas||!p.linhas.length){ gravar('sofia_pendente',null); aviso('Não ouvi nada pra anotar.',4000); return; }
+  if(!chave||!linkDrive){ aviso('Anotação guardada. Falta a chave ou o link do Drive.'); return; }
+  const transcricao=p.linhas.join('\n');
+  const d=new Date(p.inicio||Date.now());
+  const titulo='Conversa '+d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  document.body.classList.add('pensando'); aviso('Fazendo o resumo…');
+  let resumo='';
+  try{
+    resumo=await gemini('Você resume conversas em português do Brasil. A transcrição veio do reconhecimento de voz de um celular, sem identificar quem fala, e pode ter erros de reconhecimento. Escreva em texto simples, sem markdown: primeiro um parágrafo curto com o resumo geral; depois os pontos principais, um por linha começando com hífen; por fim, se houver, os combinados e próximos passos, também um por linha com hífen.',
+      [{role:'user',parts:[{text:'Transcrição:\n'+transcricao}]}]);
+  }catch(e){ resumo='(Não consegui fazer o resumo: '+e.message+')'; }
+  aviso('Mandando pro Drive…');
+  const corpo=JSON.stringify({titulo,resumo,transcricao});
+  let ok=false;
+  try{
+    const r=await fetch(linkDrive,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:corpo});
+    const j=await r.json().catch(()=>({}));
+    ok=r.ok && j.ok!==false;
+    if(!ok && j.erro) throw new Error(j.erro);
+  }catch(e){
+    try{ await fetch(linkDrive,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:corpo}); ok=true; }catch(e2){ ok=false; }
+  }
+  document.body.classList.remove('pensando');
+  if(ok){ gravar('sofia_pendente',null); aviso('Pronto! Resumo salvo na pasta Sofia do seu Drive.',6000); }
+  else aviso('Não consegui mandar pro Drive. A anotação ficou guardada e vou tentar de novo.');
+}
+// se o celular desligou no meio, manda o que ficou guardado quando ela abrir de novo
+setTimeout(()=>{ if(!anotando && ler('sofia_pendente')) { aviso('Achei uma anotação que não foi enviada.',3000); setTimeout(enviarPendente,3000); } },2500);
+
+// ===== câmera: seguir o rosto (liga sozinha) =====
 const video=$('cam');
-let detector=null, rodando=false;
-$('bCam').onclick=async()=>{
-  if(rodando) return;
-  msg.textContent='Abrindo a câmera…';
+async function seguirRosto(){
+  let detector;
   try{
     const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:320,height:240}});
     video.srcObject=st; await video.play();
-  }catch(e){ msg.textContent='A câmera não abriu aqui. Por enquanto ele segue o seu dedo.'; return; }
+  }catch(e){ return; }
   try{
     if('FaceDetector' in window){ const fd=new FaceDetector({fastMode:true,maxDetectedFaces:1}); detector=async()=>{const r=await fd.detect(video);return r[0]?{x:(r[0].boundingBox.x+r[0].boundingBox.width/2)/video.videoWidth,y:(r[0].boundingBox.y+r[0].boundingBox.height/2)/video.videoHeight}:null}; }
     else{
-      msg.textContent='Carregando o reconhecimento de rosto…';
       await new Promise((ok,err)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1646425229/face_detection.js';s.onload=ok;s.onerror=err;document.head.appendChild(s);});
       const fd=new FaceDetection({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1646425229/'+f});
       fd.setOptions({model:'short',minDetectionConfidence:.5});
@@ -197,13 +308,13 @@ $('bCam').onclick=async()=>{
       await fd.initialize();
       detector=async()=>{await fd.send({image:video});return ultimo;};
     }
-  }catch(e){ msg.textContent='O reconhecimento de rosto não carregou aqui.'; return; }
-  rodando=true; msg.textContent='';
+  }catch(e){ return; }
   (async function loop(){
     try{ const p=await detector(); if(p) olhar(-(p.x*2-1)*1.3,(p.y*2-1)*1.1); }catch(e){}
     setTimeout(loop,80);
   })();
-};
+}
+seguirRosto();
 }
 </script>
 </body></html>
